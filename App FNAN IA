@@ -1,0 +1,196 @@
+name: fnan_ia
+description: FNAN IA - Gerador de slides com IA
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=2.18.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  pdf: ^3.8.1
+  printing: ^5.9.0
+
+flutter:
+  uses-material-design: trueimport 'package:flutter/material.dart';
+import 'screens/login_screen.dart';
+
+void main() {
+  runApp(const FnanApp());
+}
+
+class FnanApp extends StatelessWidget {
+  const FnanApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'FNAN IA',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        primarySwatch: Colors.deepPurple,
+        useMaterial3: true,
+      ),
+      home: const LoginScreen(),
+    );
+  }
+}import 'package:flutter/material.dart';
+import 'generator_screen.dart';
+
+class LoginScreen extends StatelessWidget {
+  const LoginScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.deepPurple,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('FNAN IA', style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: (){
+                Navigator.push(context, MaterialPageRoute(builder: (_)=> const GeneratorScreen()));
+              },
+              child: const Text('Entrar com Google (simulado)'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}import 'package:flutter/material.dart';
+import 'preview_screen.dart';
+
+class GeneratorScreen extends StatefulWidget {
+  const GeneratorScreen({super.key});
+  @override
+  State<GeneratorScreen> createState() => _GeneratorScreenState();
+}
+
+class _GeneratorScreenState extends State<GeneratorScreen> {
+  final TextEditingController ctrl = TextEditingController();
+  List<String> slides = [];
+  bool loading = false;
+
+  void _generate() async {
+    if (ctrl.text.trim().isEmpty) return;
+    setState((){ loading=true; });
+    await Future.delayed(const Duration(seconds:1));
+    final text = ctrl.text.trim();
+    slides = [
+      'Título: $text',
+      'Introdução sobre $text',
+      'Ponto 1: principais aspectos de $text',
+      'Ponto 2: informações importantes sobre $text',
+      'Conclusão: resumo final sobre $text',
+    ];
+    setState(()=>loading=false);
+    Navigator.push(context, MaterialPageRoute(builder: (_)=> PreviewScreen(slides: slides)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Gerar Slides')),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            TextField(
+              controller: ctrl,
+              maxLines: 4,
+              decoration: InputDecoration(
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                hintText: 'Descreva o tema (ex: Fotossíntese, Revolução Industrial...)',
+              ),
+            ),
+            const SizedBox(height:12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: loading ? null : _generate,
+                child: loading ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)) : const Text('Gerar apresentação'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}import 'package:flutter/material.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+
+class PreviewScreen extends StatelessWidget {
+  final List<String> slides;
+  const PreviewScreen({super.key, required this.slides});
+
+  Future<void> _exportPdf(BuildContext context) async {
+    final pdf = pw.Document();
+    for (final s in slides) {
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (context) => pw.Center(
+            child: pw.Text(s, style: pw.TextStyle(fontSize: 26)),
+          ),
+        ),
+      );
+    }
+    final bytes = await pdf.save();
+    await Printing.sharePdf(bytes: bytes, filename: 'fnan_ia_slides.pdf');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pré-visualização'),
+        actions: [
+          IconButton(
+            onPressed: () => _exportPdf(context),
+            icon: const Icon(Icons.picture_as_pdf),
+            tooltip: 'Exportar PDF',
+          ),
+        ],
+      ),
+      body: PageView.builder(
+        itemCount: slides.length,
+        itemBuilder: (_,i) => Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Card(
+            elevation: 6,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Text(slides[i], textAlign: TextAlign.center, style: const TextStyle(fontSize:22)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.fnan_ia">
+    <application android:label="FNAN IA" android:icon="@mipmap/ic_launcher">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>package com.example.fnan_ia;
+import io.flutter.embedding.android.FlutterActivity;
+class MainActivity: FlutterActivity() {}.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
